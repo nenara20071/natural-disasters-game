@@ -1,0 +1,477 @@
+<!-- Save as disaster_simulator.html and open in your browser -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Disaster Preparedness Simulator</title>
+<style>
+  :root{
+    --bg:#0f1724; --card:#0b1220; --accent:#38bdf8; --muted:#9aa6b2;
+    --green:#10b981; --red:#ef4444; --gold:#f59e0b;
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  }
+  html,body{height:100%; margin:0; background:linear-gradient(180deg,#071028 0%, #0b1220 60%); color:#e6eef6}
+  .container{max-width:1100px; margin:28px auto; padding:20px;}
+  header{display:flex; gap:18px; align-items:center; margin-bottom:18px}
+  h1{margin:0;font-size:20px}
+  .subtitle{color:var(--muted); font-size:13px}
+  .layout{display:grid; grid-template-columns: 420px 1fr; gap:20px;}
+  .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); border-radius:12px; padding:16px; box-shadow: 0 6px 18px rgba(2,6,23,0.6);}
+  .panel-title{font-weight:600; margin-bottom:8px}
+  .stat-row{display:flex; gap:8px; align-items:center; margin-bottom:8px}
+  .stat{flex:1; background:rgba(255,255,255,0.02); padding:8px; border-radius:8px; font-size:14px}
+  label{display:block; font-size:13px; margin-bottom:6px}
+  input[type=range]{width:100%}
+  .alloc-row{display:flex; gap:8px; align-items:center; margin-bottom:10px}
+  .alloc-row .stat{flex:0 0 120px; text-align:center}
+  .bigbtn{display:inline-block; background:var(--accent); color:#032031; padding:10px 14px; border-radius:10px; font-weight:700; cursor:pointer; border:none}
+  .muted{color:var(--muted); font-size:13px}
+  .results{margin-top:12px; font-size:14px}
+  .log{background:rgba(255,255,255,0.01); border-radius:8px; padding:10px; max-height:220px; overflow:auto; font-size:13px}
+  .footer-note{color:var(--muted); font-size:12px; margin-top:8px}
+  .bar-wrap{background:rgba(255,255,255,0.06); border-radius:10px; height:14px; width:100%}
+  .bar{height:14px; border-radius:10px; transition:width .6s ease}
+  .risk-pill{display:inline-block; padding:6px 10px; border-radius:999px; background:rgba(255,255,255,0.03); font-weight:600}
+  .top-row{display:flex; gap:12px; align-items:center; justify-content:space-between}
+  .round-display{font-size:14px; color:var(--muted)}
+  .scoreboard{display:flex; gap:10px; margin-bottom:12px}
+  .scorebox{background:rgba(255,255,255,0.02); padding:8px 12px; border-radius:8px}
+  .result-good{color:var(--green); font-weight:700}
+  .result-bad{color:var(--red); font-weight:700}
+  .help{font-size:13px; color:var(--muted)}
+  @media (max-width:880px){ .layout{grid-template-columns:1fr; } .card{padding:12px} }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>Disaster Preparedness Simulator</h1>
+      <div class="subtitle">Demonstrate how human actions influence natural disasters and learn trade-offs in planning.</div>
+    </div>
+    <div style="margin-left:auto; text-align:right">
+      <div class="muted">Project: Natural Disasters — Simulation</div>
+      <div class="muted">Rounds: 5 years</div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <!-- LEFT: Controls -->
+    <div class="card">
+      <div class="panel-title">City Status</div>
+      <div class="scoreboard" style="margin-bottom:12px">
+        <div class="scorebox"><div style="font-size:12px">Budget</div><div id="budgetText" style="font-weight:700">100</div></div>
+        <div class="scorebox"><div style="font-size:12px">Planet Health</div><div id="planetText" style="font-weight:700">100</div></div>
+        <div class="scorebox"><div style="font-size:12px">Population</div><div id="popText" style="font-weight:700">100000</div></div>
+      </div>
+
+      <div class="panel-title">Allocate your resources (per year)</div>
+      <!-- Alloc sliders (0-100 budget share) -->
+      <div class="alloc-row">
+        <div style="flex:1">
+          <label>Infrastructure (stronger buildings, flood barriers)</label>
+          <input id="infr" type="range" min="0" max="100" value="25">
+        </div>
+        <div class="stat" id="infrVal">25</div>
+      </div>
+
+      <div class="alloc-row">
+        <div style="flex:1">
+          <label>Early Warning & Response (alerts, drills)</label>
+          <input id="warn" type="range" min="0" max="100" value="25">
+        </div>
+        <div class="stat" id="warnVal">25</div>
+      </div>
+
+      <div class="alloc-row">
+        <div style="flex:1">
+          <label>Nature-based Defenses (reforestation, wetlands)</label>
+          <input id="green" type="range" min="0" max="100" value="25">
+        </div>
+        <div class="stat" id="greenVal">25</div>
+      </div>
+
+      <div class="alloc-row">
+        <div style="flex:1">
+          <label>Evacuation & Social Safety Net (shelters, aid)</label>
+          <input id="evac" type="range" min="0" max="100" value="25">
+        </div>
+        <div class="stat" id="evacVal">25</div>
+      </div>
+
+      <hr style="border:none; height:1px; background:rgba(255,255,255,0.03); margin:12px 0">
+
+      <div class="panel-title">Address human-driven risk factors (costs budget)</div>
+      <div class="muted" style="margin-bottom:8px">Invest to reduce longer-term human impacts that increase disaster frequency or severity.</div>
+
+      <div style="display:flex; gap:8px; align-items:center; margin-bottom:8px">
+        <label style="flex:1">Reduce Urbanization Pressure</label>
+        <div class="stat" id="urbanVal">0</div>
+      </div>
+      <input id="urban" type="range" min="0" max="50" value="0">
+      <div style="display:flex; gap:8px; align-items:center; margin-top:8px; margin-bottom:8px">
+        <label style="flex:1">Reduce Deforestation</label>
+        <div class="stat" id="defVal">0</div>
+      </div>
+      <input id="defor" type="range" min="0" max="50" value="0">
+      <div style="display:flex; gap:8px; align-items:center; margin-top:8px; margin-bottom:8px">
+        <label style="flex:1">Reduce Emissions (climate effects)</label>
+        <div class="stat" id="emisVal">0</div>
+      </div>
+      <input id="emis" type="range" min="0" max="50" value="0">
+
+      <div style="margin-top:12px; display:flex; gap:8px; align-items:center">
+        <button id="simulateBtn" class="bigbtn">Simulate Year</button>
+        <button id="resetBtn" class="bigbtn" style="background:var(--gold); color:#042027">Reset Game</button>
+      </div>
+
+      <div class="footer-note">Tip: sliders for mitigation (urban/defor/emis) reduce long-term risk but cost this year's budget.</div>
+    </div>
+
+    <!-- RIGHT: Simulation/Results -->
+    <div class="card">
+      <div class="top-row">
+        <div>
+          <div class="panel-title">Simulation</div>
+          <div class="muted">Each year a disaster may strike — your allocations determine outcome.</div>
+        </div>
+        <div style="text-align:right">
+          <div class="round-display">Year: <span id="round">1</span> / 5</div>
+          <div style="margin-top:6px"><span class="risk-pill">Current Risk: <span id="riskPercent">Low</span></span></div>
+        </div>
+      </div>
+
+      <div style="margin-top:12px">
+        <div style="display:flex; gap:12px; align-items:center;">
+          <div style="flex:1">
+            <div class="muted">Planet Health</div>
+            <div class="bar-wrap" aria-hidden="true"><div id="planetBar" class="bar" style="width:100%; background:linear-gradient(90deg,var(--green), #6ee7b7)"></div></div>
+          </div>
+          <div style="flex:1">
+            <div class="muted">City Resilience</div>
+            <div class="bar-wrap"><div id="resBar" class="bar" style="width:50%; background:linear-gradient(90deg,var(--accent), #7dd3fc)"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:12px">
+        <div class="panel-title">Year Summary</div>
+        <div class="log" id="log">
+          <div><strong>Welcome!</strong> Allocate your budget and press <em>Simulate Year</em> to see how disasters and human factors interact. You have 5 years (rounds) to manage the city.</div>
+        </div>
+      </div>
+
+      <div class="results" id="outcomeBox"></div>
+
+      <hr style="border:none; height:1px; background:rgba(255,255,255,0.03); margin:12px 0">
+
+      <div>
+        <div class="panel-title">Educational Notes</div>
+        <div class="help">
+          Natural disasters are influenced by both natural variability and human actions. Urbanization and deforestation often increase flood and landslide risk; emissions influence storm intensity and drought patterns. This simulation models trade-offs: investing in preparedness reduces immediate damage, while mitigation lowers long-term risk.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* Disaster Preparedness Simulator
+   5 rounds, budgets, mitigation investments, simple risk/damage model.
+*/
+
+const state = {
+  round: 1, maxRounds: 5,
+  budget: 100,
+  planetHealth: 100,
+  population: 100000,
+  baseResilience: 20, // baseline from infrastructure/warning/green/evac allocations
+  logEl: document.getElementById('log'),
+};
+
+const ui = {
+  infr: document.getElementById('infr'),
+  warn: document.getElementById('warn'),
+  green: document.getElementById('green'),
+  evac: document.getElementById('evac'),
+  urban: document.getElementById('urban'),
+  defor: document.getElementById('defor'),
+  emis: document.getElementById('emis'),
+  infrVal: document.getElementById('infrVal'),
+  warnVal: document.getElementById('warnVal'),
+  greenVal: document.getElementById('greenVal'),
+  evacVal: document.getElementById('evacVal'),
+  urbanVal: document.getElementById('urbanVal'),
+  defVal: document.getElementById('defVal'),
+  emisVal: document.getElementById('emisVal'),
+  simulateBtn: document.getElementById('simulateBtn'),
+  resetBtn: document.getElementById('resetBtn'),
+  budgetText: document.getElementById('budgetText'),
+  planetText: document.getElementById('planetText'),
+  popText: document.getElementById('popText'),
+  roundText: document.getElementById('round'),
+  riskPercent: document.getElementById('riskPercent'),
+  planetBar: document.getElementById('planetBar'),
+  resBar: document.getElementById('resBar'),
+  outcomeBox: document.getElementById('outcomeBox'),
+  log: document.getElementById('log')
+};
+
+function initUI(){
+  // show values
+  ['infr','warn','green','evac','urban','defor','emis'].forEach(id => {
+    document.getElementById(id).addEventListener('input', updateVals);
+  });
+  ui.simulateBtn.addEventListener('click', simulateYear);
+  ui.resetBtn.addEventListener('click', resetGame);
+  updateVals();
+  updateDisplays();
+}
+
+function updateVals(){
+  ui.infrVal.textContent = ui.infr.value;
+  ui.warnVal.textContent = ui.warn.value;
+  ui.greenVal.textContent = ui.green.value;
+  ui.evacVal.textContent = ui.evac.value;
+  ui.urbanVal.textContent = ui.urban.value;
+  ui.defVal.textContent = ui.defor.value;
+  ui.emisVal.textContent = ui.emis.value;
+  // show computed required budget enforcement visually (handled on simulate)
+}
+
+function updateDisplays(){
+  ui.budgetText.textContent = Math.round(state.budget);
+  ui.planetText.textContent = Math.round(state.planetHealth);
+  ui.popText.textContent = Math.round(state.population).toLocaleString();
+  ui.roundText.textContent = state.round;
+  // planet bar
+  const pW = Math.max(0, Math.min(100, state.planetHealth));
+  ui.planetBar.style.width = pW + '%';
+  // resilience is computed from allocations
+  const res = computeResilience();
+  ui.resBar.style.width = Math.max(5, Math.min(100, res)) + '%';
+  ui.riskPercent.textContent = getRiskLabel(computeRiskIndex());
+}
+
+function computeResilience(){
+  // Simple weighted sum of preparedness sliders (scaled to 0-100)
+  const infr = Number(ui.infr.value);
+  const warn = Number(ui.warn.value);
+  const green = Number(ui.green.value);
+  const evac = Number(ui.evac.value);
+  // weights chosen to emphasize infrastructure & warning
+  const res = 10 + (infr * 0.28) + (warn * 0.26) + (green * 0.2) + (evac * 0.2);
+  return res;
+}
+
+function computeRiskIndex(){
+  // risk index 0-100; higher = greater chance & severity
+  // human factors increase risk: urbanization, deforestation, emissions
+  const urban = Number(ui.urban.value);
+  const defor = Number(ui.defor.value);
+  const emis = Number(ui.emis.value);
+  // baseline environmental degradation adds risk as planetHealth declines
+  const planetFactor = 100 - state.planetHealth; // more degradation -> more risk
+  // combine into risk, where mitigation sliders reduce risk when higher (these sliders are *investments* that lower the human factor)
+  // Note: user sliders represent "investment to reduce" — so higher investment -> lower human factor effect.
+  // But in UI the slider values are how much you spend on mitigation this year. We'll convert them to risk reduction.
+  // For risk display, compute projected human pressure (higher pressure = more risk)
+  const urbanPressure = Math.max(0, 50 - urban); // 50 baseline pressure minus investment
+  const deforPressure = Math.max(0, 50 - defor);
+  const emisPressure = Math.max(0, 50 - emis);
+  const raw = (planetFactor * 0.35) + (urbanPressure * 0.25) + (deforPressure * 0.2) + (emisPressure * 0.2);
+  return Math.max(0, Math.min(100, raw));
+}
+
+function getRiskLabel(idx){
+  if (idx < 25) return 'Low';
+  if (idx < 50) return 'Moderate';
+  if (idx < 75) return 'High';
+  return 'Very High';
+}
+
+function log(msg){
+  const d = document.createElement('div');
+  d.innerHTML = msg;
+  ui.log.prepend(d);
+}
+
+function simulateYear(){
+  // Validate total allocation vs budget: the budgets are percentages and mitigation are absolute amounts that cost budget.
+  // Simpler rule: base budget is 100; preparedness sliders (infr/warn/green/evac) represent distribution of an available preparedness budget (sum normalized).
+  // mitigation sliders are direct dollar amounts (0-50 each) that reduce human pressure but cost this year's budget.
+  const preparednessTotal = Number(ui.infr.value) + Number(ui.warn.value) + Number(ui.green.value) + Number(ui.evac.value);
+  if (preparednessTotal === 0){
+    alert('Allocate at least something to preparedness sliders (they determine how your preparedness budget is distributed).');
+    return;
+  }
+
+  // Annual budget available
+  let annualBudget = state.budget;
+
+  // Determine mitigation costs this year
+  const costUrban = Number(ui.urban.value);
+  const costDef = Number(ui.defor.value);
+  const costEmis = Number(ui.emis.value);
+  const mitigationCost = costUrban + costDef + costEmis;
+
+  if (mitigationCost > annualBudget){
+    alert('Your mitigation investments exceed available budget. Lower mitigation sliders or reset allocations.');
+    return;
+  }
+
+  // Spend mitigation
+  annualBudget -= mitigationCost;
+
+  // Spend preparedness: we convert preparednessTotal to an actual spend proportional to remaining budget
+  // The share of budget allocated to preparedness = min(annualBudget, 100). We'll scale so that preparedness spend = annualBudget (all remaining).
+  const prepSpend = annualBudget;
+  // Distribute to categories
+  const infrShare = Number(ui.infr.value) / preparednessTotal;
+  const warnShare = Number(ui.warn.value) / preparednessTotal;
+  const greenShare = Number(ui.green.value) / preparednessTotal;
+  const evacShare = Number(ui.evac.value) / preparednessTotal;
+
+  // Compute effective preparedness effectiveness (0-100)
+  // Each dollar (abstract) invested increases preparedness; scale by arbitrary factor to map to 0-100.
+  const effectivePrep = Math.min(100, (prepSpend * 0.7) / 1.0); // scale factor so budget ~100 maps to ~70 prep points
+  // But we also combine with slider distribution: categories have different multipliers
+  const infraEff = effectivePrep * infrShare * 1.1;
+  const warnEff = effectivePrep * warnShare * 1.05;
+  const greenEff = effectivePrep * greenShare * 0.95;
+  const evacEff = effectivePrep * evacShare * 1.0;
+
+  const totalPreparednessScore = infraEff + warnEff + greenEff + evacEff; // numeric scale
+
+  // Update city resilience as function of preparedness sliders & spend
+  const resilience = computeResilience() + (totalPreparednessScore * 0.1);
+
+  // Compute risk index after mitigation investments this year
+  const riskIdx = computeRiskIndex();
+
+  // Determine whether a disaster occurs: probability increases with risk index
+  const disasterChance = 10 + riskIdx * 0.7; // percent
+  const roll = Math.random() * 100;
+  const disasterOccurs = roll < disasterChance;
+
+  let disasterType = null;
+  let severity = 0; // 0-100
+  let damage = 0;
+  let casualties = 0;
+
+  // If a disaster occurs, choose type weighted by human impacts (e.g., deforestation -> landslide/floods; emissions -> storms/droughts; urbanization -> heat/isolation)
+  if (disasterOccurs){
+    const types = [
+      {id:'Flood', weight: 30 + (50 - Number(ui.defor.value)) * 0.5}, // more deforestation -> more flood risk
+      {id:'Storm/Hurricane', weight: 25 + (50 - Number(ui.emis.value)) * 0.6},
+      {id:'Wildfire', weight: 20 + (50 - Number(ui.defor.value)) * 0.4 + (50 - Number(ui.emis.value))*0.2},
+      {id:'Earthquake', weight: 15}, // mostly random, less tied to human factors
+      {id:'Heatwave', weight: 10 + (50 - Number(ui.urban.value))*0.4 + (50 - Number(ui.emis.value))*0.3}
+    ];
+    // pick by weight
+    const sumW = types.reduce((s,t)=>s+t.weight,0);
+    let pick = Math.random() * sumW;
+    for (const t of types){
+      pick -= t.weight;
+      if (pick <= 0){ disasterType = t.id; break;}
+    }
+    // severity depends on riskIdx + random - resilience effect
+    const baseSeverity = Math.min(100, riskIdx * 0.8 + Math.random()*20);
+    const resilienceEffect = Math.max(0, resilience * 0.4 / 100); // scale reduction
+    severity = Math.round(baseSeverity * (1 - resilienceEffect));
+    // Damage is proportional to severity and population density (assume proportion)
+    // Use a damage formula: damage = severity^1.5 * popFactor / 1000
+    const popFactor = state.population / 100000;
+    damage = Math.round(Math.pow(severity, 1.5) * popFactor * 10);
+    // casualties scale with severity and evacuation effectiveness
+    const evacEffect = Number(ui.evac.value) / 100;
+    casualties = Math.round((severity / 100) * state.population * 0.0008 * (1 - evacEffect));
+    // Cap casualties to population
+    casualties = Math.min(casualties, state.population);
+  }
+
+  // Update planet health: mitigation investments help slow decline; however disasters decrease it
+  // Planet health reduces slightly every year due to ongoing degradation; mitigation investments incrementally increase planet health (or slow decline)
+  const yearlyDeg = 2; // baseline decline per year
+  const mitigationBenefit = (costUrban + costDef + costEmis) * 0.08; // small beneficial effect
+  // disasters cause habitat damage: severity contributes
+  const disasterPlanetHit = disasterOccurs ? severity * 0.15 : 0;
+  state.planetHealth = Math.max(0, Math.min(100, state.planetHealth - yearlyDeg - disasterPlanetHit/10 + mitigationBenefit));
+  // Update budget: next year's budget is reduced by damage (economy hit) and increased by small income
+  const income = 50; // baseline yearly revenue
+  const damageCost = damage * 0.01; // convert damage number into economic cost
+  state.budget = Math.max(0, state.budget - damageCost + income - mitigationCost * 0.5); // mitigation partially paid now; preparedness spent this year was annualBudget used so it's accounted
+  // reduce population by casualties
+  state.population = Math.max(0, Math.round(state.population - casualties));
+
+  // Logging outcomes
+  let summary = `<div style="margin-bottom:6px"><strong>Year ${state.round} results:</strong></div>`;
+  summary += `<div class="muted">Mitigation costs: Urban ${costUrban}, Deforest ${costDef}, Emissions ${costEmis}. Preparedness spend: ${Math.round(prepSpend)}.</div>`;
+  if (!disasterOccurs){
+    summary += `<div style="margin-top:8px"><strong>No major disaster occurred.</strong> Your preparedness still improved resilience and mitigation reduced future risk.</div>`;
+  } else {
+    summary += `<div style="margin-top:8px"><strong>Disaster: ${disasterType}</strong> — Severity: ${severity}/100.</div>`;
+    summary += `<div style="margin-top:6px">Damage (economic): ${damage.toLocaleString()} units. Casualties: ${casualties.toLocaleString()} people.</div>`;
+    if (severity < 30) summary += `<div class="result-good" style="margin-top:6px">Impact moderate — preparedness helped.</div>`;
+    else if (severity < 70) summary += `<div class="muted" style="margin-top:6px">Significant damage — some preparedness paid off, but risk was high.</div>`;
+    else summary += `<div class="result-bad" style="margin-top:6px">Severe devastation — low resilience vs high risk produced heavy losses.</div>`;
+  }
+
+  // Append to log
+  const timeStamp = new Date().toLocaleTimeString();
+  log(`<div><strong>Year ${state.round} — ${timeStamp}</strong>: ${disasterOccurs ? 'Disaster struck ('+disasterType+')' : 'No disaster'} — Planet Health now ${Math.round(state.planetHealth)}.</div>`);
+  ui.outcomeBox.innerHTML = summary;
+
+  // Increment round
+  state.round++;
+  if (state.round > state.maxRounds){
+    endGame();
+    return;
+  }
+
+  // Update displays
+  updateDisplays();
+}
+
+function endGame(){
+  // Final summary & learning messages
+  let msg = `<div style="font-size:16px; font-weight:700; margin-bottom:8px">Simulation complete — final city outcomes</div>`;
+  msg += `<div>Final Planet Health: ${Math.round(state.planetHealth)} / 100.</div>`;
+  msg += `<div>Final Population: ${state.population.toLocaleString()}.</div>`;
+  msg += `<div style="margin-top:8px" class="muted">Reflection:</div>`;
+  msg += `<ul style="margin-top:6px; color:var(--muted)">
+            <li>Investing in preparedness reduced casualties and damage when disasters struck.</li>
+            <li>Investing in mitigation (reducing urban pressure, deforestation, emissions) slowly improved planet health and reduced overall risk over time.</li>
+            <li>Trade-offs: spending everything on short-term preparedness may protect this year but leaves long-term risks unchanged; investing in mitigation helps reduce future disaster probability and severity.</li>
+          </ul>`;
+  ui.outcomeBox.innerHTML = msg;
+  log(`<div style="font-weight:700">Simulation ended after ${state.maxRounds} years. Final Planet Health: ${Math.round(state.planetHealth)}.</div>`);
+  ui.simulateBtn.disabled = true;
+}
+
+function resetGame(){
+  state.round = 1;
+  state.budget = 100;
+  state.planetHealth = 100;
+  state.population = 100000;
+  ui.infr.value = 25;
+  ui.warn.value = 25;
+  ui.green.value = 25;
+  ui.evac.value = 25;
+  ui.urban.value = 0;
+  ui.defor.value = 0;
+  ui.emis.value = 0;
+  ui.simulateBtn.disabled = false;
+  ui.outcomeBox.innerHTML = '';
+  ui.log.innerHTML = '<div><strong>Welcome!</strong> Allocate your budget and press <em>Simulate Year</em> to see how disasters and human factors interact. You have 5 years (rounds) to manage the city.</div>';
+  updateVals();
+  updateDisplays();
+}
+
+// initialize
+initUI();
+updateDisplays();
+</script>
+</body>
+</html>
